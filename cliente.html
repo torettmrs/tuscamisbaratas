@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pide tu Camiseta ⚽</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap');
+  :root{--verde:#00c853;--acento:#00e676;--negro:#080808;--card:#111111;--card2:#181818;--borde:#252525;--texto:#f0f0f0;--muted:#888}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--negro);color:var(--texto);font-family:'DM Sans',sans-serif;min-height:100vh}
+  body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle at 20% 80%,rgba(0,200,83,.06) 0%,transparent 50%),radial-gradient(circle at 80% 20%,rgba(0,200,83,.04) 0%,transparent 40%);pointer-events:none;z-index:0}
+  .wrapper{position:relative;z-index:1;max-width:600px;margin:0 auto;padding:48px 20px 80px}
+
+  .header{margin-bottom:40px;animation:fadeDown .5s ease both}
+  .header-top{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+  .ball{width:48px;height:48px;background:var(--verde);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;box-shadow:0 0 24px rgba(0,200,83,.4)}
+  .header-eyebrow{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--verde);font-weight:600;margin-bottom:4px}
+  h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(40px,9vw,64px);line-height:1;letter-spacing:1px}
+  h1 em{color:var(--verde);font-style:normal}
+  .header-sub{color:var(--muted);font-size:14px;line-height:1.6}
+
+  .steps{display:flex;gap:6px;margin-bottom:28px;animation:fadeDown .5s .05s ease both}
+  .step-dot{height:4px;border-radius:2px;background:var(--borde);flex:1;transition:background .3s}
+  .step-dot.active{background:var(--verde)}
+
+  .card{background:var(--card);border:1px solid var(--borde);border-radius:20px;padding:26px 26px 22px;margin-bottom:12px;animation:fadeUp .5s ease both}
+  .card:nth-child(1){animation-delay:.08s}.card:nth-child(2){animation-delay:.13s}.card:nth-child(3){animation-delay:.18s}.card:nth-child(4){animation-delay:.23s}.card:nth-child(5){animation-delay:.28s}.card:nth-child(6){animation-delay:.33s}
+  .card-label{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--verde);font-weight:600;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+  .card-label::after{content:'';flex:1;height:1px;background:var(--borde)}
+
+  .field{margin-bottom:16px}.field:last-child{margin-bottom:0}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:7px;letter-spacing:.2px}
+
+  input[type="text"],input[type="number"],input[type="tel"],input[type="email"],select,textarea{width:100%;background:var(--card2);border:1.5px solid var(--borde);border-radius:11px;padding:13px 15px;color:var(--texto);font-family:'DM Sans',sans-serif;font-size:15px;transition:border-color .2s,box-shadow .2s;appearance:none;resize:none}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--verde);box-shadow:0 0 0 3px rgba(0,200,83,.1)}
+  input::placeholder,textarea::placeholder{color:#3a3a3a}
+  select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2300c853' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 15px center;padding-right:40px;cursor:pointer}
+  select option{background:#1a1a1a}
+
+  .upload-zone{border:1.5px dashed var(--borde);border-radius:14px;padding:24px 20px;text-align:center;cursor:pointer;transition:all .2s;background:var(--card2);position:relative;overflow:hidden}
+  .upload-zone:hover{border-color:var(--verde);background:rgba(0,200,83,.04)}
+  .upload-zone.has-file{border-color:var(--verde);border-style:solid}
+  .upload-zone input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+  .upload-icon{font-size:28px;margin-bottom:6px}
+  .upload-text{font-size:13px;color:var(--muted)}
+  .upload-text strong{color:var(--verde);display:block;font-size:14px;margin-bottom:2px}
+  .upload-preview{width:100%;max-height:150px;object-fit:contain;border-radius:8px;margin-top:10px;display:none}
+  .upload-filename{font-size:12px;color:var(--verde);margin-top:6px;display:none;font-weight:500}
+  .upload-size-warn{font-size:11px;color:#ffb300;margin-top:5px;display:none}
+
+  .or-sep{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--muted);font-size:12px}
+  .or-sep::before,.or-sep::after{content:'';flex:1;height:1px;background:var(--borde)}
+
+  .parche-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .parche-opt{position:relative}
+  .parche-opt input[type="radio"]{position:absolute;opacity:0;width:0}
+  .parche-opt label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--card2);border:1.5px solid var(--borde);border-radius:14px;padding:20px 12px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);transition:all .2s;margin:0;text-align:center}
+  .parche-opt label .icon{font-size:28px}
+  .parche-opt input:checked+label{background:rgba(0,200,83,.08);border-color:var(--verde);color:var(--verde)}
+  .parche-extra{margin-top:14px;display:none;animation:fadeUp .3s ease both}
+  .parche-extra.visible{display:block}
+
+  .contact-field{position:relative}
+  .contact-field .contact-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none}
+  .contact-field input{padding-left:42px}
+
+  .obs-hint{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;padding:10px 12px;background:var(--card2);border-radius:8px;border-left:3px solid var(--borde)}
+  .obs-hint strong{color:var(--texto)}
+  .char-count{font-size:11px;color:var(--muted);text-align:right;margin-top:5px}
+
+  /* PROGRESO */
+  .progress-bar-wrap{background:var(--borde);border-radius:6px;height:6px;margin-top:10px;display:none;overflow:hidden}
+  .progress-bar{height:100%;background:var(--verde);border-radius:6px;width:0%;transition:width .4s}
+  .progress-label{font-size:12px;color:var(--muted);text-align:center;margin-top:8px;display:none}
+
+  /* BOTÓN ENVIAR */
+  .btn-send{width:100%;background:var(--verde);color:#000;border:none;border-radius:14px;padding:18px;font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;cursor:pointer;transition:background .2s,transform .1s,box-shadow .2s;margin-top:8px;box-shadow:0 8px 30px rgba(0,200,83,.3);animation:fadeUp .5s .4s ease both}
+  .btn-send:hover{background:var(--acento)}.btn-send:active{transform:scale(.98)}.btn-send:disabled{opacity:.5;cursor:not-allowed;pointer-events:none}
+
+  /* BTN DUPLICAR (añadir otro) */
+  .btn-duplicar{width:100%;background:transparent;color:var(--verde);border:1.5px solid var(--verde);border-radius:14px;padding:14px;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;cursor:pointer;transition:all .2s;margin-top:8px;animation:fadeUp .5s .45s ease both}
+  .btn-duplicar:hover{background:rgba(0,200,83,.08)}
+
+  /* SUCCESS */
+  .success-screen{display:none;text-align:center;padding:60px 20px;animation:fadeUp .5s ease both}
+  .success-icon{width:80px;height:80px;background:rgba(0,200,83,.12);border:2px solid var(--verde);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 24px}
+  .success-screen h2{font-family:'Bebas Neue',sans-serif;font-size:40px;letter-spacing:2px;color:var(--verde);margin-bottom:10px}
+  .success-screen p{color:var(--muted);font-size:15px;line-height:1.6;max-width:340px;margin:0 auto 28px}
+  .success-actions{display:flex;flex-direction:column;gap:10px;max-width:320px;margin:0 auto}
+  .btn-otro{background:var(--verde);color:#000;border:none;border-radius:12px;padding:14px 28px;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:1.5px;cursor:pointer;transition:all .2s}
+  .btn-otro:hover{background:var(--acento)}
+  .btn-nuevo{background:transparent;border:1.5px solid var(--borde);color:var(--texto);border-radius:12px;padding:13px 28px;font-size:14px;font-weight:500;cursor:pointer;transition:border-color .2s}
+  .btn-nuevo:hover{border-color:var(--verde);color:var(--verde)}
+  .success-info{background:var(--card);border:1px solid var(--borde);border-radius:12px;padding:14px 18px;margin-bottom:20px;font-size:13px;color:var(--muted);line-height:1.6;max-width:320px;margin:0 auto 20px}
+  .success-info strong{color:var(--texto);display:block;margin-bottom:4px}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(16px);background:#1e1e1e;border:1px solid #e53935;color:var(--texto);padding:11px 22px;border-radius:50px;font-size:13px;font-weight:500;opacity:0;transition:all .3s;white-space:nowrap;z-index:999;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @keyframes fadeDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  @media(max-width:480px){.card{padding:20px 16px}.field-row{grid-template-columns:1fr}}
+  /* CATÁLOGO */
+  .catalogo-section{margin-bottom:24px;animation:fadeUp .5s .04s ease both}
+  .catalogo-title{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--verde);font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .catalogo-title::after{content:"";flex:1;height:1px;background:var(--borde)}
+  .catalogo-sub{font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.5}
+  .catalogo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  .cat-btn{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--borde);border-radius:14px;padding:16px 10px;cursor:pointer;text-decoration:none;transition:all .2s;text-align:center}
+  .cat-btn:hover{border-color:var(--verde);background:rgba(0,200,83,.06);transform:translateY(-2px)}
+  .cat-btn .cat-icon{font-size:28px;line-height:1}
+  .cat-btn .cat-name{font-size:12px;font-weight:600;color:var(--texto);line-height:1.3}
+  .cat-btn .cat-sub{font-size:10px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <div class="header">
+    <div class="header-top">
+      <div class="ball">⚽</div>
+      <div>
+        <div class="header-eyebrow">Temporada 2025</div>
+        <h1>PIDE TU<br><em>CAMISETA</em></h1>
+      </div>
+    </div>
+    <p class="header-sub">Rellena el formulario y listo. Sin WhatsApp, sin líos.</p>
+  </div>
+
+  <!-- CATÁLOGO -->
+  <div class="catalogo-section">
+    <div class="catalogo-title">👀 Explorar catálogo</div>
+    <p class="catalogo-sub">¿No sabes qué pedir o quieres ver más opciones? Echa un vistazo a nuestros catálogos:</p>
+    <div class="catalogo-grid">
+      <a class="cat-btn" href="https://x.yupoo.com/photos/changjiangsports/albums" target="_blank" rel="noopener">
+        <span class="cat-icon">🏃</span>
+        <span class="cat-name">Chándals</span>
+        <span class="cat-sub">Ver catálogo</span>
+      </a>
+      <a class="cat-btn" href="https://x.yupoo.com/photos/changjiangsports/albums" target="_blank" rel="noopener">
+        <span class="cat-icon">👟</span>
+        <span class="cat-name">Chándals 2</span>
+        <span class="cat-sub">Ver catálogo</span>
+      </a>
+      <a class="cat-btn" href="https://xingkong-sports.x.yupoo.com/categories" target="_blank" rel="noopener">
+        <span class="cat-icon">🏀</span>
+        <span class="cat-name">NBA</span>
+        <span class="cat-sub">Ver catálogo</span>
+      </a>
+      <a class="cat-btn" href="https://huiliyuan.x.yupoo.com/albums" target="_blank" rel="noopener">
+        <span class="cat-icon">⚽</span>
+        <span class="cat-name">Retro</span>
+        <span class="cat-sub">Ver catálogo</span>
+      </a>
+      <a class="cat-btn" href="https://baocheng3f888.x.yupoo.com/collections/4803333" target="_blank" rel="noopener">
+        <span class="cat-icon">🏆</span>
+        <span class="cat-name">Retro 2</span>
+        <span class="cat-sub">Ver catálogo</span>
+      </a>
+      <a class="cat-btn" href="https://1022669895.x.yupoo.com/" target="_blank" rel="noopener">
+        <span class="cat-icon">👕</span>
+        <span class="cat-name">Fútbol</span>
+        <span class="cat-sub">Ver catálogo</span>
+      </a>
+      <a class="cat-btn" href="https://minkang.x.yupoo.com/collections/3796980" target="_blank" rel="noopener">
+        <span class="cat-icon">🏎️</span>
+        <span class="cat-name">F1</span>
+        <span class="cat-sub">Ver catálogo</span>
+      </a>
+    </div>
+  </div>
+  <div class="steps">
+    <div class="step-dot active" id="s1"></div>
+    <div class="step-dot" id="s2"></div>
+    <div class="step-dot" id="s3"></div>
+    <div class="step-dot" id="s4"></div>
+    <div class="step-dot" id="s5"></div>
+    <div class="step-dot" id="s6"></div>
+  </div>
+
+  <div id="form-area">
+
+    <div class="card">
+      <div class="card-label">01 · Tus datos</div>
+      <div class="field">
+        <label>Tu nombre (¿quién hace el pedido?)</label>
+        <input type="text" id="nombre-contacto" placeholder="Ej: Pedro Martínez" autocomplete="off">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Nombre en la camiseta <span style="color:var(--muted);font-weight:400">(opcional)</span></label>
+          <input type="text" id="nombre" placeholder="Ej: García" autocomplete="off">
+        </div>
+        <div class="field">
+          <label>Dorsal <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)">(opcional)</span></label>
+          <input type="number" id="dorsal" placeholder="Sin dorsal" min="1" max="99">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">02 · La camiseta</div>
+      <div class="field">
+        <label>Sube una foto de la camiseta que quieres</label>
+        <div class="upload-zone" id="zone-camisa">
+          <input type="file" id="foto-camisa" accept="image/*" onchange="handleImg(this,'prev-camisa','name-camisa','zone-camisa','warn-camisa','dataUrl_camisa')">
+          <div class="upload-icon">📸</div>
+          <div class="upload-text"><strong>Toca para subir foto</strong>JPG, PNG o WEBP · Máx. 2MB</div>
+          <img class="upload-preview" id="prev-camisa" alt="preview">
+          <div class="upload-filename" id="name-camisa"></div>
+          <div class="upload-size-warn" id="warn-camisa">⚠️ Imagen demasiado grande. Usa una de menos de 2MB.</div>
+        </div>
+      </div>
+      <div class="or-sep">o si no tienes foto</div>
+      <div class="field">
+        <label>Equipo y temporada</label>
+        <input type="text" id="equipo" placeholder="Ej: Real Madrid 2024/25 local">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">03 · Talla</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Categoría</label>
+          <select id="categoria">
+            <option value="" disabled selected>Selecciona...</option>
+            <option value="adulto">Adulto</option>
+            <option value="nino">Niño/a</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Talla</label>
+          <select id="talla"><option value="" disabled selected>— elige categoría —</option></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">04 · Parche</div>
+      <div class="parche-grid">
+        <div class="parche-opt">
+          <input type="radio" name="parche" id="p-si" value="Sí" onchange="toggleParche(true)">
+          <label for="p-si"><span class="icon">🏅</span>Con parche</label>
+        </div>
+        <div class="parche-opt">
+          <input type="radio" name="parche" id="p-no" value="No" onchange="toggleParche(false)">
+          <label for="p-no"><span class="icon">👕</span>Sin parche</label>
+        </div>
+      </div>
+      <div class="parche-extra" id="parche-extra">
+        <div class="field">
+          <label>Sube una foto del parche (opcional)</label>
+          <div class="upload-zone" id="zone-parche">
+            <input type="file" id="foto-parche" accept="image/*" onchange="handleImg(this,'prev-parche','name-parche','zone-parche','warn-parche','dataUrl_parche')">
+            <div class="upload-icon">🏷️</div>
+            <div class="upload-text"><strong>Foto del parche</strong>JPG, PNG o WEBP · Máx. 2MB</div>
+            <img class="upload-preview" id="prev-parche" alt="preview parche">
+            <div class="upload-filename" id="name-parche"></div>
+            <div class="upload-size-warn" id="warn-parche">⚠️ Imagen demasiado grande.</div>
+          </div>
+        </div>
+        <div class="or-sep">o descríbelo</div>
+        <div class="field">
+          <label>¿Qué parche quieres?</label>
+          <textarea id="desc-parche" rows="2" placeholder="Ej: Parche de la liga española 24/25..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">05 · Contacto</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.5">Te contactaremos para confirmarte el precio y disponibilidad. Con uno es suficiente.</p>
+      <div class="field contact-field">
+        <label>Teléfono / WhatsApp</label>
+        <span class="contact-icon">📱</span>
+        <input type="tel" id="telefono" placeholder="600 123 456">
+      </div>
+      <div class="field contact-field">
+        <label>Email</label>
+        <span class="contact-icon">✉️</span>
+        <input type="email" id="email" placeholder="tucorreo@gmail.com">
+      </div>
+      <div class="field contact-field">
+        <label>Instagram (opcional)</label>
+        <span class="contact-icon">📷</span>
+        <input type="text" id="instagram" placeholder="@tuusuario">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">06 · Observaciones</div>
+      <div class="obs-hint">
+        <strong>¿Algo más que debamos saber?</strong><br>
+        Nombre en la espalda, talla especial, fecha límite, cualquier detalle extra...
+      </div>
+      <div class="field">
+        <textarea id="observaciones" rows="3" placeholder="Ej: La quiero con el nombre 'García' en la espalda. Necesito recibirla antes del día 20..." maxlength="400" oninput="updateCharCount()"></textarea>
+        <div class="char-count"><span id="char-num">0</span>/400</div>
+      </div>
+    </div>
+
+    <div class="progress-bar-wrap" id="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+    <div class="progress-label" id="progress-label"></div>
+
+    <button class="btn-send" id="btn-send" onclick="enviarPedido()">ENVIAR PEDIDO →</button>
+    <button class="btn-duplicar" id="btn-duplicar" onclick="duplicarPedido()" style="display:none">+ AÑADIR OTRA CAMISETA (mismos datos)</button>
+  </div>
+
+  <!-- SUCCESS -->
+  <div class="success-screen" id="success">
+    <div class="success-icon" id="success-icon">✅</div>
+    <h2 id="success-title">¡PEDIDO<br>ENVIADO!</h2>
+    <div class="success-info" id="success-msg">
+      <strong>¡Camiseta añadida a tu pedido!</strong>
+      Si ya tenías un pedido con el mismo teléfono o email, esta camiseta se ha añadido a él automáticamente.
+    </div>
+    <div class="success-actions">
+      <button class="btn-otro" onclick="duplicarDesdeSuccess()">+ AÑADIR OTRA CAMISETA</button>
+      <button class="btn-nuevo" onclick="resetForm()">Empezar desde cero</button>
+    </div>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- 🔥 FIREBASE CONFIG -->
+<script>
+  const firebaseConfig = {
+  apiKey:            "AIzaSyDC49pV7k91IgwdTYUQRP96EViYERiawTo",
+  authDomain:        "camisetas-equipo.firebaseapp.com",
+  projectId:         "camisetas-equipo",
+  storageBucket:     "camisetas-equipo.firebasestorage.app",
+  messagingSenderId: "261555822867",
+  appId:             "1:261555822867:web:9b860dbbc0308427f93ae6"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+</script>
+
+<script>
+  const tallasAdulto = ['S','M','L','XL','2XL','3XL','4XL'];
+  const tallasNino   = ['2 años','4 años','6 años','8 años','10 años','12 años','14 años','16 años'];
+  const imgStore     = { dataUrl_camisa: null, dataUrl_parche: null };
+
+  // Guardar últimos datos de contacto para duplicar
+  let ultimoContacto = { telefono:'', email:'', instagram:'' };
+
+  document.getElementById('categoria').addEventListener('change', function() {
+    const sel = document.getElementById('talla');
+    sel.innerHTML = (this.value==='adulto'?tallasAdulto:tallasNino).map(t=>`<option value="${t}">${t}</option>`).join('');
+  });
+
+  function toggleParche(show) {
+    document.getElementById('parche-extra').classList.toggle('visible', show);
+    if (!show) imgStore.dataUrl_parche = null;
+  }
+
+  function updateCharCount() {
+    document.getElementById('char-num').textContent = document.getElementById('observaciones').value.length;
+  }
+
+  function handleImg(input, previewId, nameId, zoneId, warnId, storeKey) {
+    const file = input.files[0];
+    if (!file) return;
+    if (file.size > 2*1024*1024) {
+      document.getElementById(warnId).style.display = 'block';
+      input.value = ''; return;
+    }
+    document.getElementById(warnId).style.display = 'none';
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX = 800;
+        let w=img.width, h=img.height;
+        if (w>MAX){h=Math.round(h*MAX/w);w=MAX;}
+        if (h>MAX){w=Math.round(w*MAX/h);h=MAX;}
+        canvas.width=w; canvas.height=h;
+        canvas.getContext('2d').drawImage(img,0,0,w,h);
+        const compressed = canvas.toDataURL('image/jpeg',.75);
+        imgStore[storeKey] = compressed;
+        const prev = document.getElementById(previewId);
+        prev.src=compressed; prev.style.display='block';
+        document.getElementById(nameId).textContent='✅ '+file.name;
+        document.getElementById(nameId).style.display='block';
+        document.getElementById(zoneId).classList.add('has-file');
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function setProgress(pct, label) {
+    document.getElementById('progress-bar').style.width = pct+'%';
+    document.getElementById('progress-label').textContent = label;
+  }
+
+  async function enviarPedido() {
+    const nombreContacto = document.getElementById('nombre-contacto').value.trim();
+    const nombre         = document.getElementById('nombre').value.trim();
+    const dorsal         = document.getElementById('dorsal').value.trim();
+    const equipo       = document.getElementById('equipo').value.trim();
+    const categoria    = document.getElementById('categoria').value;
+    const talla        = document.getElementById('talla').value;
+    const parche       = document.querySelector('input[name="parche"]:checked');
+    const telefono     = document.getElementById('telefono').value.trim();
+    const email        = document.getElementById('email').value.trim();
+    const instagram    = document.getElementById('instagram').value.trim();
+    const observaciones= document.getElementById('observaciones').value.trim();
+
+    if (!nombreContacto)                         return toast('⚠️ Escribe tu nombre');
+
+    if (!imgStore.dataUrl_camisa && !equipo) return toast('⚠️ Sube una foto o indica el equipo');
+    if (!categoria)                          return toast('⚠️ Elige una categoría');
+    if (!talla)                              return toast('⚠️ Elige una talla');
+    if (!parche)                             return toast('⚠️ Indica si quieres parche');
+    if (!telefono && !email && !instagram)   return toast('⚠️ Indica al menos una forma de contacto');
+
+    const btn = document.getElementById('btn-send');
+    btn.disabled=true; btn.textContent='ENVIANDO...';
+    document.getElementById('progress-wrap').style.display='block';
+    document.getElementById('progress-label').style.display='block';
+    setProgress(30,'Preparando pedido...');
+
+    try {
+      setProgress(60,'Buscando pedido existente...');
+
+      // Artículo nuevo
+      const articulo = {
+        nombre:nombre||null,
+        dorsal:dorsal?Number(dorsal):null,
+        equipo:equipo||null,
+        fotoCamisa:imgStore.dataUrl_camisa||null,
+        categoria:categoria==='adulto'?'Adulto':'Niño/a',
+        talla, parche:parche.value,
+        fotoParche:(parche.value==='Sí'?imgStore.dataUrl_parche:null)||null,
+        descParche:document.getElementById('desc-parche').value.trim()||null,
+        observaciones:observaciones||null,
+        fechaArticulo:new Date().toISOString()
+      };
+
+      // Buscar pedido existente del mismo cliente (por teléfono o email)
+      let pedidoExistenteId = null;
+      if (telefono || email) {
+        let query = db.collection('pedidos');
+        if (telefono) query = query.where('telefono','==',telefono);
+        else          query = query.where('email','==',email);
+        const snap = await query.limit(1).get();
+        if (!snap.empty) pedidoExistenteId = snap.docs[0].id;
+      }
+
+      setProgress(80,'Guardando pedido...');
+
+      if (pedidoExistenteId) {
+        // ── AÑADIR al pedido existente ──
+        const ref  = db.collection('pedidos').doc(pedidoExistenteId);
+        const data = (await ref.get()).data();
+        const articulos = data.articulos || [];
+        articulos.push(articulo);
+        const historial = data.historial || [];
+        historial.push({accion:`Nueva camiseta añadida (${articulo.talla}${articulo.equipo?' · '+articulo.equipo:''})`, fecha:new Date().toISOString()});
+        await ref.update({ articulos, historial, estado:'Pendiente' });
+      } else {
+        // ── CREAR pedido nuevo ──
+        await db.collection('pedidos').add({
+          nombreContacto,
+          telefono:telefono||null, email:email||null, instagram:instagram||null,
+          articulos:[articulo],
+          estado:'Pendiente',
+          historial:[{accion:'Pedido recibido',fecha:new Date().toISOString()}],
+          fecha:firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }
+
+      ultimoContacto = { telefono, email, instagram };
+
+      // ── NOTIFICACIÓN TELEGRAM ──
+      try {
+        const contacto = telefono || email || instagram || 'Sin contacto';
+        const esNuevo  = !pedidoExistenteId;
+        const telLimpio = telefono ? telefono.replace(/\s/g,'') : null;
+        const waUrl = telLimpio ? `https://wa.me/34${telLimpio}` : null;
+        const msg = esNuevo
+          ? `🆕 NUEVO PEDIDO\n👤 ${nombreContacto}\n👕 ${articulo.talla}${articulo.equipo?' · '+articulo.equipo:''}${articulo.nombre?' · '+articulo.nombre:''}\n🏅 Parche: ${articulo.parche}\n📱 ${contacto}${waUrl?'\n\n👉 Abrir WhatsApp: '+waUrl:''}`
+          : `➕ CAMISETA AÑADIDA\n👤 ${nombreContacto}\n👕 ${articulo.talla}${articulo.equipo?' · '+articulo.equipo:''}${articulo.nombre?' · '+articulo.nombre:''}\n🏅 Parche: ${articulo.parche}\n📱 ${contacto}${waUrl?'\n\n👉 Abrir WhatsApp: '+waUrl:''}`;
+        await fetch(`https://api.telegram.org/bot8488798156:AAEmVE00Ci3p05dyYQP_PgGw_XYvxDQmSIg/sendMessage`, {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ chat_id: '343008808', text: msg })
+        });
+      } catch(tgErr) { console.warn('Telegram error:', tgErr); }
+
+      setProgress(100,'¡Listo!');
+      setTimeout(()=>{
+        document.getElementById('form-area').style.display='none';
+        document.getElementById('success').style.display='block';
+      },400);
+
+    } catch(e) {
+      toast('❌ Error al enviar. Inténtalo de nuevo.');
+      btn.disabled=false; btn.textContent='ENVIAR PEDIDO →';
+      document.getElementById('progress-wrap').style.display='none';
+      document.getElementById('progress-label').style.display='none';
+    }
+  }
+
+  // Duplicar: conserva contacto, limpia el resto
+  function duplicarPedido() {
+    const tel = document.getElementById('telefono').value.trim();
+    const em  = document.getElementById('email').value.trim();
+    const ig  = document.getElementById('instagram').value.trim();
+    resetCampos();
+    document.getElementById('telefono').value  = tel;
+    document.getElementById('email').value     = em;
+    document.getElementById('instagram').value = ig;
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function duplicarDesdeSuccess() {
+    resetForm();
+    document.getElementById('telefono').value  = ultimoContacto.telefono;
+    document.getElementById('email').value     = ultimoContacto.email;
+    document.getElementById('instagram').value = ultimoContacto.instagram;
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function resetCampos() {
+    ['nombre-contacto','nombre','dorsal','equipo','desc-parche','observaciones'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('char-num').textContent='0';
+    document.getElementById('categoria').value='';
+    document.getElementById('talla').innerHTML='<option value="" disabled selected>— elige categoría —</option>';
+    ['foto-camisa','foto-parche'].forEach(id=>document.getElementById(id).value='');
+    ['prev-camisa','prev-parche'].forEach(id=>{const e=document.getElementById(id);e.src='';e.style.display='none';});
+    ['name-camisa','name-parche'].forEach(id=>{const e=document.getElementById(id);e.textContent='';e.style.display='none';});
+    ['zone-camisa','zone-parche'].forEach(id=>document.getElementById(id).classList.remove('has-file'));
+    ['warn-camisa','warn-parche'].forEach(id=>document.getElementById(id).style.display='none');
+    imgStore.dataUrl_camisa=null; imgStore.dataUrl_parche=null;
+    const c=document.querySelector('input[name="parche"]:checked');
+    if(c)c.checked=false;
+    document.getElementById('parche-extra').classList.remove('visible');
+    document.getElementById('progress-wrap').style.display='none';
+    document.getElementById('progress-label').style.display='none';
+    document.getElementById('progress-bar').style.width='0%';
+    const btn=document.getElementById('btn-send');
+    btn.disabled=false; btn.textContent='ENVIAR PEDIDO →';
+  }
+
+  function resetForm() {
+    resetCampos();
+    ['telefono','email','instagram'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('form-area').style.display='block';
+    document.getElementById('success').style.display='none';
+  }
+
+  function toast(msg){
+    const t=document.getElementById('toast');
+    t.textContent=msg; t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),2800);
+  }
+</script>
+</body>
+</html>
