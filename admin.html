@@ -304,7 +304,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
     <p>Introduce la contraseña para acceder</p>
     <div class="lf">
       <label>Contraseña</label>
-      <input type="password" id="pwd-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+      <input type="password" id="pwd-input" placeholder="••••••••" aria-label="Contraseña de administrador" onkeydown="if(event.key==='Enter')doLogin()">
     </div>
     <button class="btn-login" onclick="doLogin()">ENTRAR</button>
     <div class="login-error" id="login-err">❌ Contraseña incorrecta</div>
@@ -412,8 +412,8 @@ tr:hover td{background:rgba(255,255,255,.02)}
       <div class="toolbar-left">
         <div class="toolbar-title">PEDIDOS <span id="filtro-label" style="font-size:13px;color:var(--muted);font-family:'DM Sans',sans-serif;letter-spacing:0;font-weight:400"></span></div>
         <div class="view-toggle">
-          <button class="view-btn active" id="btn-grid" onclick="setView('grid')" title="Tarjetas">⊞</button>
-          <button class="view-btn" id="btn-table" onclick="setView('table')" title="Tabla">☰</button>
+          <button class="view-btn active" id="btn-grid" onclick="setView('grid')" title="Vista tarjetas" aria-label="Vista tarjetas">⊞</button>
+          <button class="view-btn" id="btn-table" onclick="setView('table')" title="Vista tabla" aria-label="Vista tabla">☰</button>
         </div>
       </div>
       <div class="toolbar-right">
@@ -437,7 +437,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
       <button class="filter-btn" onclick="setFiltro('historico',this)">🗂️ Histórico</button>
       <div class="search-wrap">
         <span class="search-icon">🔍</span>
-        <input type="text" id="search-input" placeholder="Buscar nombre, equipo..." oninput="renderGrid()">
+        <input type="text" id="search-input" placeholder="Buscar nombre, equipo, teléfono..." aria-label="Buscar pedidos" oninput="renderGrid()">
       </div>
     </div>
 
@@ -474,7 +474,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
   messagingSenderId: "261555822867",
   appId:             "1:261555822867:web:9b860dbbc0308427f93ae6"
 };
-  const ADMIN_PASSWORD = "ellernerd"; // 🔑 CAMBIA ESTO
+  const ADMIN_PASSWORD = "ellernerd"; // 🔑 CAMBIA ESTO — usa algo seguro
   firebase.initializeApp(firebaseConfig);
   const db = firebase.firestore();
 </script>
@@ -649,9 +649,9 @@ function renderGrid() {
 function buildArticulosHTML(p) {
   const arts=p.articulos||[];
   const renderArt=(a,i)=>{
-    const imgC=a.fotoCamisa?`<img class="art-img" src="${a.fotoCamisa}" onclick="openLightbox(this.src)">`:`<div class="art-img-ph">👕</div>`;
+    const imgC=a.fotoCamisa?`<img class="art-img" src="${a.fotoCamisa}" loading="lazy" onclick="openLightbox(this.src)">`:`<div class="art-img-ph">👕</div>`;
     const eqInfo=a.equipo?`<div class="order-equipo">⚽ ${esc(a.equipo)}</div>`:'';
-    const parcheX=a.parche==='Sí'?`${a.fotoParche?`<img class="parche-img" src="${a.fotoParche}" onclick="openLightbox(this.src)">`:''} ${a.descParche?`<div class="parche-desc">💬 ${esc(a.descParche)}</div>`:''}`:'';
+    const parcheX=a.parche==='Sí'?`${a.fotoParche?`<img class="parche-img" src="${a.fotoParche}" loading="lazy" onclick="openLightbox(this.src)">`:''} ${a.descParche?`<div class="parche-desc">💬 ${esc(a.descParche)}</div>`:''}`:'';
     const obs=a.observaciones?`<div class="obs-box"><div class="obs-title">💬 Obs.</div>${esc(a.observaciones)}</div>`:'';
     return `<div class="articulo-item">
       <div class="art-header"><span class="art-num">CAMISETA ${i+1}</span>${a.dorsal?`<span class="art-dorsal">#${a.dorsal}</span>`:''}</div>
@@ -788,11 +788,12 @@ function renderGanancias() {
   const beneficio=recaudado-costeTotal;
   const margen=conPrecios.length>0?(beneficio/recaudado*100):0;
 
-  document.getElementById('gan-recaudado').textContent=recaudado>0?recaudado.toFixed(2)+'€':'—';
+  document.getElementById('gan-recaudado').textContent=pedidos.length>0?recaudado.toFixed(2)+'€':'—';
   document.getElementById('gan-coste').textContent=costeTotal>0?costeTotal.toFixed(2)+'€':'—';
   document.getElementById('gan-beneficio').textContent=beneficio>0?'+'+beneficio.toFixed(2)+'€':'—';
   document.getElementById('gan-margen').textContent=margen>0?margen.toFixed(1)+'%':'—';
-  document.getElementById('gan-rec-sub').textContent=`${pedidos.filter(p=>p.precioVenta).length} pedidos con precio`;
+  const conPrecioV=pedidos.filter(p=>p.precioVenta).length;
+  document.getElementById('gan-rec-sub').textContent=conPrecioV>0?`${conPrecioV} pedidos con precio`:'Sin precios aún';
   document.getElementById('gan-cos-sub').textContent=`${conPrecios.length} con coste registrado`;
   document.getElementById('gan-ben-sub').textContent=conPrecios.length>0?`Margen medio ${((beneficio/conPrecios.length)).toFixed(2)}€/pedido`:'';
 

@@ -189,7 +189,7 @@
       <div class="card-label">01 · Tus datos</div>
       <div class="field">
         <label>Tu nombre (¿quién hace el pedido?)</label>
-        <input type="text" id="nombre-contacto" placeholder="Ej: Pedro Martínez" autocomplete="off">
+        <input type="text" id="nombre-contacto" placeholder="Ej: Pedro Martínez" autocomplete="off" oninput="updateStepDots()" aria-label="Tu nombre completo">
       </div>
       <div class="field-row">
         <div class="field">
@@ -198,7 +198,7 @@
         </div>
         <div class="field">
           <label>Dorsal <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)">(opcional)</span></label>
-          <input type="number" id="dorsal" placeholder="Sin dorsal" min="1" max="99">
+          <input type="number" id="dorsal" placeholder="Sin dorsal" min="1" max="99" oninput="updateStepDots()" aria-label="Número de dorsal">
         </div>
       </div>
     </div>
@@ -208,7 +208,7 @@
       <div class="field">
         <label>Sube una foto de la camiseta que quieres</label>
         <div class="upload-zone" id="zone-camisa">
-          <input type="file" id="foto-camisa" accept="image/*" onchange="handleImg(this,'prev-camisa','name-camisa','zone-camisa','warn-camisa','dataUrl_camisa')">
+          <input type="file" id="foto-camisa" accept="image/*" onchange="handleImg(this,'prev-camisa','name-camisa','zone-camisa','warn-camisa','dataUrl_camisa');updateStepDots()" aria-label="Foto de la camiseta">
           <div class="upload-icon">📸</div>
           <div class="upload-text"><strong>Toca para subir foto</strong>JPG, PNG o WEBP · Máx. 2MB</div>
           <img class="upload-preview" id="prev-camisa" alt="preview">
@@ -219,7 +219,7 @@
       <div class="or-sep">o si no tienes foto</div>
       <div class="field">
         <label>Equipo y temporada</label>
-        <input type="text" id="equipo" placeholder="Ej: Real Madrid 2024/25 local">
+        <input type="text" id="equipo" placeholder="Ej: Real Madrid 2024/25 local" oninput="updateStepDots()" aria-label="Equipo y temporada">
       </div>
     </div>
 
@@ -228,7 +228,7 @@
       <div class="field-row">
         <div class="field">
           <label>Categoría</label>
-          <select id="categoria">
+          <select id="categoria" aria-label="Categoría adulto o niño">
             <option value="" disabled selected>Selecciona...</option>
             <option value="adulto">Adulto</option>
             <option value="nino">Niño/a</option>
@@ -236,7 +236,7 @@
         </div>
         <div class="field">
           <label>Talla</label>
-          <select id="talla"><option value="" disabled selected>— elige categoría —</option></select>
+          <select id="talla" aria-label="Talla de la camiseta"><option value="" disabled selected>— elige categoría —</option></select>
         </div>
       </div>
     </div>
@@ -245,11 +245,11 @@
       <div class="card-label">04 · Parche</div>
       <div class="parche-grid">
         <div class="parche-opt">
-          <input type="radio" name="parche" id="p-si" value="Sí" onchange="toggleParche(true)">
+          <input type="radio" name="parche" id="p-si" value="Sí" onchange="toggleParche(true);updateStepDots()" aria-label="Con parche">
           <label for="p-si"><span class="icon">🏅</span>Con parche</label>
         </div>
         <div class="parche-opt">
-          <input type="radio" name="parche" id="p-no" value="No" onchange="toggleParche(false)">
+          <input type="radio" name="parche" id="p-no" value="No" onchange="toggleParche(false);updateStepDots()" aria-label="Sin parche">
           <label for="p-no"><span class="icon">👕</span>Sin parche</label>
         </div>
       </div>
@@ -279,17 +279,17 @@
       <div class="field contact-field">
         <label>Teléfono / WhatsApp</label>
         <span class="contact-icon">📱</span>
-        <input type="tel" id="telefono" placeholder="600 123 456">
+        <input type="tel" id="telefono" placeholder="600 123 456" oninput="updateStepDots()" aria-label="Teléfono o WhatsApp">
       </div>
       <div class="field contact-field">
         <label>Email</label>
         <span class="contact-icon">✉️</span>
-        <input type="email" id="email" placeholder="tucorreo@gmail.com">
+        <input type="email" id="email" placeholder="tucorreo@gmail.com" oninput="updateStepDots()" aria-label="Email de contacto">
       </div>
       <div class="field contact-field">
         <label>Instagram (opcional)</label>
         <span class="contact-icon">📷</span>
-        <input type="text" id="instagram" placeholder="@tuusuario">
+        <input type="text" id="instagram" placeholder="@tuusuario" aria-label="Usuario de Instagram">
       </div>
     </div>
 
@@ -350,6 +350,29 @@
 
   // Guardar últimos datos de contacto para duplicar
   let ultimoContacto = { telefono:'', email:'', instagram:'' };
+
+  function updateStepDots() {
+    const nombre  = document.getElementById('nombre-contacto').value.trim();
+    const dorsal  = document.getElementById('dorsal').value.trim();
+    const equipo  = document.getElementById('equipo').value.trim();
+    const cat     = document.getElementById('categoria').value;
+    const parche  = document.querySelector('input[name="parche"]:checked');
+    const tel     = document.getElementById('telefono').value.trim();
+    const email   = document.getElementById('email').value.trim();
+    const ig      = document.getElementById('instagram').value.trim();
+    const checks  = [
+      !!nombre,
+      !!(imgStore.dataUrl_camisa || equipo),
+      !!cat,
+      !!parche,
+      !!(tel || email || ig),
+      true
+    ];
+    checks.forEach((ok, i) => {
+      const dot = document.getElementById('s'+(i+1));
+      if (dot) dot.style.background = ok ? 'var(--verde)' : 'var(--borde)';
+    });
+  }
 
   document.getElementById('categoria').addEventListener('change', function() {
     const sel = document.getElementById('talla');
@@ -450,7 +473,7 @@
       let pedidoExistenteId = null;
       if (telefono || email) {
         let query = db.collection('pedidos');
-        if (telefono) query = query.where('telefono','==',telefono);
+        if (telefono) query = query.where('telefono','==',telefono.replace(/\s/g,''));
         else          query = query.where('email','==',email);
         const snap = await query.limit(1).get();
         if (!snap.empty) pedidoExistenteId = snap.docs[0].id;
@@ -483,6 +506,9 @@
 
       // ── NOTIFICACIÓN TELEGRAM ──
       try {
+        // Solo enviar desde dominios autorizados
+        const dominioOk = ['github.io','localhost','127.0.0.1'].some(d => location.hostname.includes(d));
+        if (!dominioOk) throw new Error('Dominio no autorizado');
         const contacto = telefono || email || instagram || 'Sin contacto';
         const esNuevo  = !pedidoExistenteId;
         const telLimpio = telefono ? telefono.replace(/\s/g,'') : null;
